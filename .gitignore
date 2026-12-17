@@ -1,0 +1,11 @@
+build/
+*.bin
+*.o
+*.obj
+*.so
+*.a
+*.out
+__pycache__/
+*.pyc
+.vscode/
+.idea/
