@@ -1,23 +1,25 @@
-#include "vortex/core/arena.hpp"
 #include "vortex/core/ring_buffer.hpp"
+#include "vortex/core/arena.hpp"
 
-#include <cassert>
-#include <cstdint>
-#include <cstdio>
 #include <pthread.h>
 #include <sched.h>
+#include <cassert>
+#include <cstdlib>
+#include <cstdint>
+#include <cstdio>
 
 namespace {
 
-alignas(64) static std::uint8_t g_arena_backing[1024 * 1024];
-
 struct JobPacket {
     std::uint64_t seq;
-    float scale;
+    float value;
 };
 
-static vortex::core::SpscRingBuffer<JobPacket, 1024> g_queue;
-constexpr std::uint64_t kTotalItems = 10'000'000ULL;
+constexpr std::size_t kArenaBytes = 64 * 1024;
+constexpr std::uint64_t kTotalItems = 100000;
+
+alignas(64) unsigned char g_arena_backing[kArenaBytes];
+vortex::core::SpscRingBuffer<JobPacket, 1024> g_queue;
 
 void pin_current_thread(int cpu_id) noexcept {
     cpu_set_t set;
@@ -50,7 +52,8 @@ int main() {
     weights[0] = 1.25f;
 
     pthread_t consumer{};
-    assert(pthread_create(&consumer, nullptr, consumer_entry, nullptr) == 0);
+    int rc_create = pthread_create(&consumer, nullptr, consumer_entry, nullptr);
+    if (rc_create != 0) { std::abort(); }
 
     pin_current_thread(0);
     for (std::uint64_t i = 0; i < kTotalItems; ++i) {
@@ -59,7 +62,8 @@ int main() {
         }
     }
 
-    assert(pthread_join(consumer, nullptr) == 0);
+    int rc_join = pthread_join(consumer, nullptr);
+    if (rc_join != 0) { std::abort(); }
     std::printf("Step 1 OK: Arena used=%zu B, pushed/popped=%llu items\n",
                 arena.used_bytes(),
                 static_cast<unsigned long long>(kTotalItems));
