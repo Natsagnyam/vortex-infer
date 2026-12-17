@@ -22,6 +22,7 @@ int main() {
         std::fprintf(stderr, "Failed to mmap %s (export 128x128 weights first)\n", kWeightPath);
         return 1;
     }
+    (void)kExpectedBytes;
     assert(mapped.size_bytes() == kExpectedBytes);
 
     std::vector<float> A_buf(kM * kK, 0.0f);
