@@ -47,3 +47,33 @@ add_executable(vortex_step3_smoke
     src/step3_smoke.cpp
 )
 target_link_libraries(vortex_step3_smoke PRIVATE vortex_core)
+
+include(CheckLanguage)
+check_language(CUDA)
+
+if(CMAKE_CUDA_COMPILER)
+enable_language(CUDA)
+set(CMAKE_CUDA_STANDARD 20)
+set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+
+add_library(vortex_cuda_ops STATIC
+src/fused_gemm.cu
+)
+target_include_directories(vortex_cuda_ops PUBLIC include)
+set_target_properties(vortex_cuda_ops PROPERTIES
+CUDA_ARCHITECTURES "52"
+POSITION_INDEPENDENT_CODE ON
+)
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/step4_smoke.cpp")
+add_executable(vortex_step4_smoke src/step4_smoke.cpp)
+target_link_libraries(vortex_step4_smoke PRIVATE vortex_cuda_ops pthread)
+endif()
+else()
+message(STATUS "vortex-infer: CUDA compiler not found; skipping CUDA targets")
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/step5_smoke.cpp")
+add_executable(vortex_step5_smoke src/step5_smoke.cpp)
+target_link_libraries(vortex_step5_smoke PRIVATE vortex_core pthread)
+endif()
