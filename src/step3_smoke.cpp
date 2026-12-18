@@ -11,9 +11,10 @@
 #include <vector>
 
 int main() {
-    constexpr std::size_t kM = 128;
-    constexpr std::size_t kK = 128;
-    constexpr std::size_t kN = 128;
+    constexpr std::size_t kM = 512;
+    constexpr std::size_t kK = 512;
+    constexpr std::size_t kN = 512;
+
     constexpr std::size_t kExpectedBytes = kK * kN * sizeof(float);
     const char* kWeightPath = "weights_f32.bin";
 
