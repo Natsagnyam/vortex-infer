@@ -133,6 +133,15 @@ At the hardware level, inference is numbers, multiplication, addition, and subtr
 Lag filter Test results:
 ![Lag_filter_Test](/jpeg/lag_filter_tested.png)
 
+## 4-Backend `lag_tc1` Comparison (`LANES=262144`, `STEPS=8`, `TimeConst=1`, `BIAS=16`)
+
+| Backend | Hardware / Driver | Avg Latency | Parity vs. Naive | Notes |
+| :--- | :--- | :---: | :---: | :--- |
+| **AVX2** | Core 1 CPU (`isolcpus`) | **`2.5401 ms/iter`** | `0` errors | Fastest on this stateful pass |
+| **Tiled** | Core 1 CPU (`isolcpus`) | `2.5500 ms/iter` | `0` errors | Cache-blocked `64`-lane check |
+| **Naive** | Core 1 CPU (`isolcpus`) | `2.6915 ms/iter` | Reference | Scalar baseline |
+| **Vulkan NVK** (`avg_gpu_ts`) | GTX 950 (`GM206`) | `3.1842 ms/iter` | Exact match | Pure GPU timestamp (`1.000 ns` period) |
+| **Vulkan NVK** (`avg_submit_wait`) | GTX 950 (`GM206`) | `6.5360 ms/iter` | Exact match | Includes 8x submit+wait overhead/iter |
 ## Acronyms
 
 - **AI** — Arithmetic Intensity (floating-point operations per byte transferred)
