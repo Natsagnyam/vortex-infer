@@ -142,6 +142,15 @@ Lag filter Test results:
 | **Naive** | Core 1 CPU (`isolcpus`) | `2.6915 ms/iter` | Reference | Scalar baseline |
 | **Vulkan NVK** (`avg_gpu_ts`) | GTX 950 (`GM206`) | `3.1842 ms/iter` | Exact match | Pure GPU timestamp (`1.000 ns` period) |
 | **Vulkan NVK** (`avg_submit_wait`) | GTX 950 (`GM206`) | `6.5360 ms/iter` | Exact match | Includes 8x submit+wait overhead/iter |
+## 512x512x512 `lag_tc1` Comparison (`TimeConst=1`, `BIAS=16` on `ASROCK-H81M`)
+
+| Backend | Hardware / Driver | Avg Latency | Speedup vs. Naive | Verification |
+| :--- | :--- | :---: | :---: | :--- |
+| **AVX2** | Core 1 CPU (`isolcpus`) | **`5.7197 ms/iter`** | `2.40x` | `avx2_err=0`, `lag_out=38` |
+| **Tiled** | Core 1 CPU (`isolcpus`) | `7.4123 ms/iter` | `1.85x` | `tiled_err=0` |
+| **Vulkan NVK** (wall) | GTX 950 (`GM206`, `avg_submit_wait`) | `12.1169 ms/iter` | `1.13x` | Exact match (`lag_out=38`) |
+| **Vulkan NVK** (GPU) | GTX 950 (`GM206`, `avg_gpu_ts`) | `12.0390 ms/iter` | `1.14x` | Exact match (`lag_out=38`) |
+| **Naive** | Core 1 CPU (`isolcpus`) | `13.7229 ms/iter` | `1.00x` | Reference |
 ## Acronyms
 
 - **AI** — Arithmetic Intensity (floating-point operations per byte transferred)

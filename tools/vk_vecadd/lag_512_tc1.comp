@@ -1,0 +1,29 @@
+#version 450
+
+layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer PatternBuf {
+    int pat[];
+};
+
+layout(std430, set = 0, binding = 1) writeonly buffer OutBuf {
+    int out_data[];
+};
+
+layout(push_constant) uniform Push {
+    uint lanes;
+    uint steps;
+    int  bias;
+} pc;
+
+void main() {
+    uint gid = gl_GlobalInvocationID.x;
+    if (gid >= pc.lanes) return;
+
+    int state = 0; // input[0] == 0 rule
+    for (uint s = 0u; s < pc.steps; s++) {
+        int x = pat[s];
+        state = state + ((x - state) >> 1);
+    }
+    out_data[gid] = state;
+}
