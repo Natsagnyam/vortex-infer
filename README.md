@@ -78,15 +78,58 @@ gcc -O2 -Wall -Wextra vk_gemm.c -o vk_gemm -lvulkan -lm
 - At `512³`, `11.895 ms` wall vs. `11.828 ms` GPU timestamp leaves `~67 us` overhead.
 
 
-### 5 Useful info. L1 L2 L3 chaches of my PC
+### Useful info. L1 L2 L3 chaches of my PC
 
 ![myPC_L1_L2_L3_caches](/jpeg/myPC_L1_L2_L3_caches.jpg)
 
-## 6. Useful info. CPU Tiled_or_AVX2
+##  Useful info. CPU Tiled_or_AVX2
 
 ![Tiled_or_AVX2](/jpeg/Tiled_or_AVX2.jpg)
 
-## 7. Useful info. Test 512 512 512
+##  Useful info. Test 512 512 512
 
 ![test_512](/jpeg/test_512.png)
 
+
+## Acronyms
+
+- **AI** — Arithmetic Intensity (floating-point operations per byte transferred)
+- **AVX2** — Advanced Vector Extensions 2 (256-bit SIMD CPU instruction set)
+- **BSP** — Board Support Package
+- **CLI** — Command-Line Interface
+- **CPU** — Central Processing Unit
+- **DKMS** — Dynamic Kernel Module Support
+- **FMA** — Fused Multiply-Add
+- **FLOP / FLOPs** — Floating-Point Operation(s)
+- **FP32** — IEEE 754 32-bit Single-Precision Floating-Point
+- **GEMM** — General Matrix Multiplication
+- **GFLOP/s** — Giga Floating-Point Operations per Second (`10⁹` FLOP/s)
+- **GPU** — Graphics Processing Unit
+- **IEEE** — Institute of Electrical and Electronics Engineers
+- **NVK** — Open-source Mesa Vulkan driver for NVIDIA GPUs
+- **SIMD** — Single Instruction, Multiple Data
+- **SPIR-V** — Standard Portable Intermediate Representation (Vulkan shader bytecode)
+
+
+## MIT License
+
+## Copyright (c) 2026 Natsagnyam Namkhai
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+EOF
