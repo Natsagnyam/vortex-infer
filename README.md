@@ -113,6 +113,22 @@ $$
 
 ![test_512](jpeg/test_512.png)
 
+## Intuition & Analogy (Author Notes)
+
+At the hardware level, inference is numbers, multiplication, addition, and subtraction. As a loose analogy (not literal neuroscience):
+
+- **`weights_f32.bin` as a frozen prior:** Unlike a living brain—which keeps adapting after birth—an inference checkpoint holds fixed parameters learned during training.
+- **Neurons, weights, and bias:** Each output unit combines inputs via learned weights, adds a bias (a per-unit/channel threshold shift, not one universal value across all inputs), and typically applies a non-linear activation before feeding the next layer.
+- **Directional flow & layer count:** Signals propagate forward through weight matrices/vectors. A single `vk_gemm` run is **one** GEMM stage, not automatically two hidden layers plus a decision.
+- **Tiling and FMA:** Cache tiling (such as `16x16` shared-memory tiles or SIMD strip-mining) and FMA instructions accelerate the same sums; they do not alter the mathematical objective.
+- **The minister / gut-feeling metaphor:** A fast forward pass resembles an automatic prior or "gut feeling" triggered before deliberation—except a static model has no ethics or accountability.
+## Integer Shift-Lag Comparison (`simple_lag_filter.c`, `BIAS = 16`, `input[0] == 0`)
+
+| `TimeConst` | Shift Rule | Start (`step 0`) | Peak (`lag_out`) | Dip (`out + BIAS` @ step 6) | Role / Fit |
+| :---: | :--- | :---: | :---: | :---: | :--- |
+| **`1`** | `diff >> 1` (50%) | `0` (`+16`) | `104` | `-3` | **Default** — fastest tracking, preserves negative excursions |
+| **`2`** | `diff >> 2` (25%) | `0` (`+16`) | `65` | `30` | **Balanced** — smoother response for noisy/quantized lanes |
+| **`3`** | `diff >> 3` (12.5%) | `0` (`+16`) | `39` | `34` | **Heavy lag** — slow hold/drift lanes; too sluggish as default |
 ## Acronyms
 
 - **AI** — Arithmetic Intensity (floating-point operations per byte transferred)
