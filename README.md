@@ -129,6 +129,10 @@ At the hardware level, inference is numbers, multiplication, addition, and subtr
 | **`1`** | `diff >> 1` (50%) | `0` (`+16`) | `104` | `-3` | **Default** — fastest tracking, preserves negative excursions |
 | **`2`** | `diff >> 2` (25%) | `0` (`+16`) | `65` | `30` | **Balanced** — smoother response for noisy/quantized lanes |
 | **`3`** | `diff >> 3` (12.5%) | `0` (`+16`) | `39` | `34` | **Heavy lag** — slow hold/drift lanes; too sluggish as default |
+
+Lag filter Test results:
+![Lag_filter_Test](/jpeg/lag_filter_tested.png)
+
 ## Acronyms
 
 - **AI** — Arithmetic Intensity (floating-point operations per byte transferred)
