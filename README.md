@@ -58,38 +58,60 @@ gcc -O2 -Wall -Wextra vk_gemm.c -o vk_gemm -lvulkan -lm
 
 ### 4.1 Matrix Multiplication (GEMM) Complexity
 
-- `C[i,j] = ∑(k=0..K-1) A[i,k] · B[k,j]`
-- `FLOPs = 2 · M · N · K` (`2 × 512³ = 268,435,456` FLOPs at `512³`)
-- `GFLOP/s = (2 · M · N · K) / (t_gpu · 10⁹)`
+$$
+C_{i,j} = \sum_{k=0}^{K-1} A_{i,k} B_{k,j}
+$$
+
+$$
+\mathrm{FLOPs} = 2 M N K \quad (2 \times 512^3 = 268{,}435{,}456 \text{ FLOPs at } 512^3)
+$$
+
+$$
+\mathrm{GFLOP/s} = \frac{2 M N K}{t_{\mathrm{gpu}} \cdot 10^9}
+$$
 
 ### 4.2 Arithmetic Intensity & Tiled Blocking
 
-- `AI_naive = 2 / (2 · 4) = 0.25 FLOP/byte`
-- `AI_tiled = (2 · T³) / (2 · T² · 4) = T / 4 FLOP/byte` (`4.0 FLOP/byte` at `T = 16`)
+$$
+AI_{\mathrm{naive}} = \frac{2}{2 \cdot 4} = 0.25 \text{ FLOP/byte}
+$$
+
+$$
+AI_{\mathrm{tiled}} = \frac{2 T^3}{2 T^2 \cdot 4} = \frac{T}{4} \text{ FLOP/byte} \quad (4.0 \text{ FLOP/byte at } T = 16)
+$$
 
 ### 4.3 Numerical Stability & Verification Error
 
-- `E_max = max |C_gpu(i,j) - C_ref(i,j)|`
-- IEEE 754 FP32 machine epsilon `ε ≈ 1.19 × 10⁻⁷`; exact `0.000e+00` observed on `128³` and `256³`.
+$$
+E_{\max} = \max_{i,j} \left| C_{\mathrm{gpu}}(i,j) - C_{\mathrm{ref}}(i,j) \right|
+$$
 
-### 4.4 Hardware Timing & Amortization
+IEEE 754 FP32 machine epsilon is `ε ≈ 1.19 × 10⁻⁷`; exact `0.000e+00` was observed on `128^3` and `256^3`.
 
-- `Δt_gpu = (t_end - t_start) · timestampPeriod`
-- At `512³`, `11.895 ms` wall vs. `11.828 ms` GPU timestamp leaves `~67 us` overhead.
+### 4.4 Hardware Timing & Amortization (`avg_submit_wait` vs. `avg_gpu_ts`)
 
+- **`avg_submit_wait` (CPU wall-clock time):** Measured with `clock_gettime(CLOCK_MONOTONIC)` around the `vkQueueSubmit()` + `vkQueueWaitIdle()` loop. Captures submission, Mesa NVK driver overhead, PCIe wake-up, GPU execution, and sync.
+- **`avg_gpu_ts` (pure GPU hardware timestamp):** Measured via `VK_QUERY_TYPE_TIMESTAMP` (`TOP_OF_PIPE` to `BOTTOM_OF_PIPE`), isolating shader execution on the GTX 950:
 
-### Useful info. L1 L2 L3 chaches of my PC
+$$
+\Delta t_{\mathrm{gpu}} = (t_{\mathrm{end}} - t_{\mathrm{start}}) \cdot \mathrm{timestampPeriod}
+$$
 
-![myPC_L1_L2_L3_caches](/jpeg/myPC_L1_L2_L3_caches.jpg)
+- **Overhead gap (`avg_submit_wait - avg_gpu_ts`):** `~7 us` at `128^3`, `~61 us` at `256^3`, and `~67 us` (`~0.6%`) at `512^3`.
 
-##  Useful info. CPU Tiled_or_AVX2
+## Useful Info & Captures
 
-![Tiled_or_AVX2](/jpeg/Tiled_or_AVX2.jpg)
+### L1, L2, L3 Caches of My PC
 
-##  Useful info. Test 512 512 512
+![myPC_L1_L2_L3_caches](jpeg/myPC_L1_L2_L3_caches.jpg)
 
-![test_512](/jpeg/test_512.png)
+### CPU Tiled or AVX2
 
+![Tiled_or_AVX2](jpeg/Tiled_or_AVX2.jpg)
+
+### Test 512x512x512
+
+![test_512](jpeg/test_512.png)
 
 ## Acronyms
 
@@ -110,10 +132,9 @@ gcc -O2 -Wall -Wextra vk_gemm.c -o vk_gemm -lvulkan -lm
 - **SIMD** — Single Instruction, Multiple Data
 - **SPIR-V** — Standard Portable Intermediate Representation (Vulkan shader bytecode)
 
-
 ## MIT License
 
-## Copyright (c) 2026 Natsagnyam Namkhai
+Copyright (c) 2026 Natsagnyam Namkhai
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -132,4 +153,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-EOF
