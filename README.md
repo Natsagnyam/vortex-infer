@@ -151,6 +151,18 @@ Lag filter Test results:
 | **Vulkan NVK** (wall) | GTX 950 (`GM206`, `avg_submit_wait`) | `12.1169 ms/iter` | `1.13x` | Exact match (`lag_out=38`) |
 | **Vulkan NVK** (GPU) | GTX 950 (`GM206`, `avg_gpu_ts`) | `12.0390 ms/iter` | `1.14x` | Exact match (`lag_out=38`) |
 | **Naive** | Core 1 CPU (`isolcpus`) | `13.7229 ms/iter` | `1.00x` | Reference |
+![lag_bench_test_OK](/jpeg/lag_bench_test_OK.png)
+
+
+## Standalone Activation Microbenchmark (`512x512x512` on `ASROCK-H81M`, Core 1 `isolcpus`)
+
+| Activation | Avg Latency | Speedup vs. GELU | Speedup vs. ReLU | Check Value |
+| :--- | :---: | :---: | :---: | :--- |
+| **LAG** (`lag_avx2_tc1_vec`) | **`5.9541 ms/iter`** | **`589.3x`** | **`27.9x`** | `lane0+BIAS = 54` |
+| **ReLU** (`run_relu`) | `166.1003 ms/iter` | `21.1x` | `1.0x` | `out[0] = -0.000`, `acc = 128.000` |
+| **GELU** (`run_gelu_fast`) | `3508.6598 ms/iter` | `1.0x` | `0.047x` | `out[0] = -0.000`, `acc = 128.000` |
+
+> **Note:** Measured via `tools/vk_vecadd/act_512_bench_fixed.c` (`LANES = 262144`, `STEPS = 512`, `ITERS = 5`). Separate from the raw `512x512x512` FP32 GEMM table above.
 ## Acronyms
 
 - **AI** — Arithmetic Intensity (floating-point operations per byte transferred)
