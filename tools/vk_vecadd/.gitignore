@@ -1,0 +1,15 @@
+build/
+*.bin
+*.o
+*.obj
+*.so
+*.a
+*.out
+*.d
+*.spv
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+vk_gemm
+vk_vecadd

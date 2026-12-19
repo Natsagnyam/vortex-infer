@@ -10,7 +10,6 @@ __pycache__/
 .vscode/
 .idea/
 vk_gemm
-vk_vecadd
 *.spv
 *.o
 *.d

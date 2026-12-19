@@ -1,0 +1,52 @@
+#version 450
+
+// 16x16 = 256 invocations per workgroup (matches GM206 warp-friendly 32-thread multiples)
+#define TILE 16
+layout(local_size_x = TILE, local_size_y = TILE, local_size_z = 1) in;
+
+layout(push_constant) uniform Dims {
+    uint M; // rows of A and C
+    uint N; // cols of B and C
+    uint K; // cols of A and rows of B
+} dims;
+
+layout(std430, set = 0, binding = 0) readonly  buffer BufA { float A[]; };
+layout(std430, set = 0, binding = 1) readonly  buffer BufB { float B[]; };
+layout(std430, set = 0, binding = 2) writeonly buffer BufC { float C[]; };
+
+shared float tileA[TILE][TILE];
+shared float tileB[TILE][TILE];
+
+void main() {
+    uint lx = gl_LocalInvocationID.x;
+    uint ly = gl_LocalInvocationID.y;
+    uint row = gl_GlobalInvocationID.y; // [0, M)
+    uint col = gl_GlobalInvocationID.x; // [0, N)
+
+    float acc = 0.0;
+    uint numTiles = (dims.K + TILE - 1u) / TILE;
+
+    for (uint t = 0u; t < numTiles; ++t) {
+        uint aCol = t * TILE + lx;
+        uint bRow = t * TILE + ly;
+
+        // Bounds-guarded load into shared memory (safe even if M/N/K are not multiples of 16)
+        tileA[ly][lx] = (row < dims.M && aCol < dims.K) ? A[row * dims.K + aCol] : 0.0;
+        tileB[ly][lx] = (bRow < dims.K && col < dims.N) ? B[bRow * dims.N + col] : 0.0;
+
+        // Wait until all 256 threads in this workgroup finish loading the tile
+        barrier();
+
+        // Accumulate partial dot product from fast shared memory
+        for (uint k = 0u; k < TILE; ++k) {
+            acc += tileA[ly][k] * tileB[k][lx];
+        }
+
+        // Wait before the next iteration overwrites tileA / tileB
+        barrier();
+    }
+
+    if (row < dims.M && col < dims.N) {
+        C[row * dims.N + col] = acc;
+    }
+}

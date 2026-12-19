@@ -4,12 +4,10 @@
 
 #define BIAS 16
 
-static inline void lag_v1_shift(int32_t in, uint32_t TimeConst,
-                                int32_t *state, int32_t *out) {
-    int32_t diff = in - *state;
-    diff = (diff >> TimeConst);
-    *out = *state + diff;
-    *state = *out;
+static inline void lag_v1_shift(int32_t in, uint32_t TimeConst, int32_t *out) {
+    static int32_t copy_out;
+    *out = copy_out  + (diff >> TimeConst);
+    copy_out = *out;
 }
 
 int main(void) {
@@ -27,7 +25,7 @@ int main(void) {
         printf("=== TimeConst = %u (BIAS = %d) ===\n", tc, BIAS);
         for (size_t i = 0; i < n; i++) {
             int32_t in = inputs[i];
-            lag_v1_shift(in, tc, &state, &out);
+            lag_v1_shift(in, tc, &out);
             printf("  step %zu: in=%5d  lag_out=%5d  out+BIAS=%5d\n",
                    i, in, out, out + BIAS);
         }
