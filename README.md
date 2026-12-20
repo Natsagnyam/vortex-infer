@@ -2,6 +2,16 @@
 
 Standalone C/Vulkan benchmarks in `vortex-infer` for validating open-source **NVK** GPU compute on **NVIDIA GeForce GTX 950 (GM206, Maxwell `sm_52`)** atop the `nouveau` kernel driver, without swapping out the proprietary driver or disturbing isolated CPU scheduling (`isolcpus`) on `ASROCK-H81M`.
 
+## Bingo! Register-resident compute kernel in user space
+LAG_AVX2_UNF round-trips the 262,144-lane state between memory and YMM registers on all 512 steps (52.18 ms avg), whereas LAG_AVX2_FUS keeps the state register-resident across the entire 512-step recurrence with a single load and store per 8-lane chunk (19.91 ms avg, 2.62× faster, zero parity mismatches).
+
+LAG_AVX2_UNF_vs_LAG_AVX2_FUS:
+![LAG_AVX2_UNF_vs_LAG_AVX2_FUS](/jpeg/LAG_AVX2_UNF_vs_LAG_AVX2_FUS.jpeg)
+
+fused_kernel_register:
+![fused_kernel_register](/jpeg/fused_kernel_register.jpeg)
+
+
 ## Workspace Layout
 
 - `tools/vk_vecadd/vk_vecadd.c` / `vecadd.comp` — Vector addition sanity benchmark (`N = 1024`) with GPU timestamp queries.
