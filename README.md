@@ -5,6 +5,15 @@ Standalone C/Vulkan benchmarks in `vortex-infer` for validating open-source **NV
 ## Bingo! Register-resident compute kernel in user space
 LAG_AVX2_UNF round-trips the 262,144-lane state between memory and YMM registers on all 512 steps (52.18 ms avg), whereas LAG_AVX2_FUS keeps the state register-resident across the entire 512-step recurrence with a single load and store per 8-lane chunk (19.91 ms avg, 2.62× faster, zero parity mismatches).
 
+### Latest Core 1 Comparison Table (`play_fused_avx2_lag`)
+
+| Kernel | Avg Latency | min | p50 | p99 | max | vs. `LAG_AVX2_FUS` | Notes |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **LAG_AVX2_FUS** | **19.9102 ms** | 19.8899 ms | 19.9026 ms | 19.9566 ms | 20.0063 ms | **1.00× (fastest)** | 1× load/store, state in YMM (`mismatches=0`, `lane[0]=48`) |
+| **ReLU_V2** | 33.5995 ms | 33.2472 ms | 33.3887 ms | 34.5325 ms | 35.1038 ms | 1.69× slower | Scalar `int32 max(0,x)`, 512 separate stores |
+| **ReLU_STD** | 39.9302 ms | 39.5565 ms | 39.7114 ms | 41.1811 ms | 41.2659 ms | 2.01× slower | Original FP32 `max(0,x)`, 512 separate stores |
+| **LAG_AVX2_UNF** | 52.1793 ms | 51.4927 ms | 51.6898 ms | 54.6765 ms | 55.8540 ms | 2.62× slower | 512× load/store `g_prev` (memory-bound) |
+
 LAG_AVX2_UNF_vs_LAG_AVX2_FUS:
 ![LAG_AVX2_UNF_vs_LAG_AVX2_FUS](/jpeg/LAG_AVX2_UNF_vs_LAG_AVX2_FUS.jpeg)
 
@@ -309,9 +318,8 @@ Tested on `ASROCK-H81M` (Intel Core i3-4160, Core 1 pinned via `taskset -c 1` / 
 
 ### Architecture Comparison Diagram
 
-![Diagram comparing LAG_AVX2_UNF memory-bound loop against LAG_AVX2_FUS register-resident loop](docs/assets/lag_avx2_unf_vs_fus.jpeg)
+![Diagram comparing LAG_AVX2_UNF memory-bound loop against LAG_AVX2_FUS register-resident loop](/jpeg/LAG_AVX2_UNF_vs_LAG_AVX2_FUS.jpeg)
 
-*(If you save the generated JPEG from this session to `docs/assets/lag_avx2_unf_vs_fus.jpeg`, commit it alongside `README.md`.)*
 
 ### Latest Core 1 Comparison Table (`play_fused_avx2_lag`)
 
