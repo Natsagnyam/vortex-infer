@@ -13,3 +13,24 @@ vk_gemm
 *.spv
 *.o
 *.d
+# Compiled binaries and build artifacts
+*.o
+*.obj
+*.so
+*.dylib
+*.a
+*.out
+*.exe
+*.d
+*.s
+*.gcda
+*.gcno
+tools/vk_vecadd/avx2_lag_filter
+tools/vk_vecadd/lag_512_bench
+tools/vk_vecadd/lag_512_bench_noinline
+tools/vk_vecadd/lag_backends_bench
+tools/vk_vecadd/vk_lag_512_tc1
+tools/vk_vecadd/vk_lag_tc1
+tools/vk_vecadd/vk_vecadd
+tools/vk_vecadd/act_512_bench
+tools/vk_vecadd/act_512_bench_fixed
