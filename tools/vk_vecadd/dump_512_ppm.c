@@ -13,7 +13,7 @@ int main(void) {
 
     const int32_t pat[8] = {0, 64, 128, 128, 64, -32, -64, 96};
     for (uint32_t i = 0; i < N; i++) {
-        int32_t prev = (int32_t)(i & 31u) - 16;
+        int32_t prev = pat[0];
         for (uint32_t s = 0; s < 512u; s++) {
             int32_t cur = prev + ((pat[s & 7u] - prev) >> 1);
             prev = cur;

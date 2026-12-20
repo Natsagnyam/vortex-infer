@@ -36,3 +36,4 @@ tools/vk_vecadd/act_512_bench
 tools/vk_vecadd/act_512_bench_fixed
 tools/vk_vecadd/dump_512_ppm
 tools/vk_vecadd/*.ppm
+tools/vk_vecadd/lag_3stage_compare

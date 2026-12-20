@@ -234,3 +234,18 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Verification & Visual Evidence (`jpeg/`)
+
+| Stage / Artifact | File | Notes |
+| :--- | :--- | :--- |
+| Tiled vs. AVX2 comparison | ![Tiled_or_AVX2](jpeg/Tiled_or_AVX2.jpg) | Early backend trade-off check on `ASROCK-H81M` |
+| Host cache hierarchy | ![myPC_L1_L2_L3_caches](jpeg/myPC_L1_L2_L3_caches.jpg) | Core i3-4160 L1/L2/L3 layout reference |
+| 512 baseline check | ![test_512](jpeg/test_512.png) | Initial `512` workload verification |
+| Lag filter test | ![lag_filter_tested](jpeg/lag_filter_tested.png) | `lag_v1_shift` (`TimeConst = 1`, `BIAS = 16`) functional check |
+| AVX2 parity | ![avx2_lag_ok](jpeg/avx2_lag_ok.png) | `_mm256_srai_epi32` 8-lane vector verification |
+| Benchmark pass | ![lag_bench_test_OK](jpeg/lag_bench_test_OK.png) | CPU benchmark run confirmation |
+| LAG vs. GELU & ReLU | ![LAG_wins_GELU_ReLU](jpeg/LAG_wins_GELU_ReLU.png) | Standalone activation throughput comparison |
+| Vulkan NVK `512x512x512` | ![vk_lag_512_tc1](jpeg/vk_lag_512_tc1.png) | GTX 950 (`GM206`) caller-owned state run (`mismatches=0`) |
+| 3-stage generator | ![3-StageComparisonGenerator](jpeg/3-StageComparisonGenerator.png) | `lag_3stage_compare` build and CLI trace |
+| 3-stage PPM proof | ![3-stage-lag-ppm-Proved](jpeg/3-stage-lag-ppm-Proved.png) | Maximized 3-panel `1920x1080` split-screen proof |
