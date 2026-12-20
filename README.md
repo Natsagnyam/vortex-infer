@@ -5,6 +5,16 @@ Standalone C/Vulkan benchmarks in `vortex-infer` for validating open-source **NV
 ## Bingo! Register-resident compute kernel in user space
 LAG_AVX2_UNF round-trips the 262,144-lane state between memory and YMM registers on all 512 steps (52.18 ms avg), whereas LAG_AVX2_FUS keeps the state register-resident across the entire 512-step recurrence with a single load and store per 8-lane chunk (19.91 ms avg, 2.62× faster, zero parity mismatches).
 
+
+### Side-by-Side Verdict (GPU vs. CPU Battleground)
+
+| Kernel / Metric | Battleground | Measured Value | vs. `LAG_AVX2_FUS` (`19.91 ms`) | What It Actually Measures |
+| :--- | :---: | :---: | :---: | :--- |
+| **VK_NVK_ReLU_V2** (GPU ts) | **GPU** (GTX 950 / NVK) | **11.52–11.52 ms/iter** | **1.73× faster** | Device-side `VkQueryPool` GPU time (`ITERS=5`) |
+| **VK_NVK_LAG** (GPU ts) | **GPU** (GTX 950 / NVK) | **12.52–12.55 ms/iter** | **1.59× faster** | Device-side `VkQueryPool` GPU time (`ITERS=5`) |
+| **LAG_AVX2_FUS** (Core 1) | **CPU** (i3-4160 / YMM) | **19.91 ms** (p99: 19.96 ms) | **1.00× baseline** | Register-resident AVX2 loop (`ITERS=25`, `mismatches=0`) |
+| **Full binary wall-clock** (`time -v`) | **CPU + GPU** (end-to-end process) | **180 ms** (`0:00.18`) | **~9× slower** (one-shot process) | Init + Vulkan/Mesa setup + both suites + teardown |
+
 ### Latest Core 1 Comparison Table (`play_fused_avx2_lag`)
 
 | Kernel | Avg Latency | min | p50 | p99 | max | vs. `LAG_AVX2_FUS` | Notes |
@@ -411,3 +421,12 @@ Branchless / shift-friendly math: Power-of-two bitwise masking (& MASK) instead 
 ### Vulkan NVK GPU Timestamp Advantage
 
 ![Vulkan NVK kernels beating CPU AVX2 fused LAG on GTX 950](jpeg/Vulkan_NVK_kernels_beat.png)
+
+### Side-by-Side Verdict (GPU vs. CPU Battleground)
+
+| Kernel / Metric | Battleground | Measured Value | vs. `LAG_AVX2_FUS` (`19.91 ms`) | What It Actually Measures |
+| :--- | :---: | :---: | :---: | :--- |
+| **VK_NVK_ReLU_V2** (GPU ts) | **GPU** (GTX 950 / NVK) | **11.52–11.52 ms/iter** | **1.73× faster** | Device-side `VkQueryPool` GPU time (`ITERS=5`) |
+| **VK_NVK_LAG** (GPU ts) | **GPU** (GTX 950 / NVK) | **12.52–12.55 ms/iter** | **1.59× faster** | Device-side `VkQueryPool` GPU time (`ITERS=5`) |
+| **LAG_AVX2_FUS** (Core 1) | **CPU** (i3-4160 / YMM) | **19.91 ms** (p99: 19.96 ms) | **1.00× baseline** | Register-resident AVX2 loop (`ITERS=25`, `mismatches=0`) |
+| **Full binary wall-clock** (`time -v`) | **CPU + GPU** (end-to-end process) | **180 ms** (`0:00.18`) | **~9× slower** (one-shot process) | Init + Vulkan/Mesa setup + both suites + teardown |
