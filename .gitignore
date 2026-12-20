@@ -37,3 +37,8 @@ tools/vk_vecadd/act_512_bench_fixed
 tools/vk_vecadd/dump_512_ppm
 tools/vk_vecadd/*.ppm
 tools/vk_vecadd/lag_3stage_compare
+tools/vk_vecadd/bench_act_percentiles
+tools/vk_vecadd/bench_act_percentiles_avx2
+tools/vk_vecadd/bench_relu_v2_compare
+tools/vk_vecadd/vk_compare_lag_vs_relu
+tools/vk_vecadd/vk_compare_lag_vs_relu
