@@ -2,6 +2,17 @@
 
 Standalone C/Vulkan benchmarks in `vortex-infer` for validating open-source **NVK** GPU compute on **NVIDIA GeForce GTX 950 (GM206, Maxwell `sm_52`)** atop the `nouveau` kernel driver, without swapping out the proprietary driver or disturbing isolated CPU scheduling (`isolcpus`) on `ASROCK-H81M`.
 
+## Reproducible Proof (Core 1 + NVK)
+
+```bash
+cd ~/vortex-infer/tools/vk_vecadd
+glslangValidator -V vecadd.comp -o vecadd.spv && spirv-val vecadd.spv
+glslangValidator -V gemm_tiled.comp -o gemm_tiled.spv && spirv-val gemm_tiled.spv
+gcc -O2 -Wall -Wextra vk_vecadd.c -o vk_vecadd -lvulkan -lm
+gcc -O2 -Wall -Wextra vk_gemm.c -o vk_gemm -lvulkan -lm
+taskset -c 1 ./vk_gemm 512 512 512 --no-verify
+```
+
 ## Bingo! Register-resident compute kernel in user space
 LAG_AVX2_UNF round-trips the 262,144-lane state between memory and YMM registers on all 512 steps (52.18 ms avg), whereas LAG_AVX2_FUS keeps the state register-resident across the entire 512-step recurrence with a single load and store per 8-lane chunk (19.91 ms avg, 2.62× faster, zero parity mismatches).
 
@@ -25,10 +36,10 @@ LAG_AVX2_UNF round-trips the 262,144-lane state between memory and YMM registers
 | **LAG_AVX2_UNF** | 52.1793 ms | 51.4927 ms | 51.6898 ms | 54.6765 ms | 55.8540 ms | 2.62× slower | 512× load/store `g_prev` (memory-bound) |
 
 LAG_AVX2_UNF_vs_LAG_AVX2_FUS:
-![LAG_AVX2_UNF_vs_LAG_AVX2_FUS](/jpeg/LAG_AVX2_UNF_vs_LAG_AVX2_FUS.jpeg)
+![LAG_AVX2_UNF_vs_LAG_AVX2_FUS](jpeg/LAG_AVX2_UNF_vs_LAG_AVX2_FUS.jpeg)
 
 fused_kernel_register:
-![fused_kernel_register](/jpeg/fused_kernel_register.jpeg)
+![fused_kernel_register](jpeg/fused_kernel_register.jpeg)
 
 
 ## Workspace Layout
@@ -188,10 +199,10 @@ static inline void lag_avx2_tc1_vec(int32_t in_scalar, int32_t *state_vec) {
 }
 // data parallelism, one call to lag_avx2_tc1_vec() advances 8 independent lag() filters at once (lanes i through i+7 in a single 256-bit YMM register)
 Lag filter Test results:
-![Lag_filter_Test](/jpeg/lag_filter_tested.png)
+![Lag_filter_Test](jpeg/lag_filter_tested.png)
 
 vk_lag_512_tc1_Test:
-![vk_lag_512_tc1_Test](/jpeg/vk_lag_512_tc1.png)
+![vk_lag_512_tc1_Test](jpeg/vk_lag_512_tc1.png)
 
 ## 4-Backend `lag_tc1` Comparison (`LANES=262144`, `STEPS=8`, `TimeConst=1`, `BIAS=16`)
 
@@ -211,7 +222,7 @@ vk_lag_512_tc1_Test:
 | **Vulkan NVK** (wall) | GTX 950 (`GM206`, `avg_submit_wait`) | `12.1169 ms/iter` | `1.13x` | Exact match (`lag_out=38`) |
 | **Vulkan NVK** (GPU) | GTX 950 (`GM206`, `avg_gpu_ts`) | `12.0390 ms/iter` | `1.14x` | Exact match (`lag_out=38`) |
 | **Naive** | Core 1 CPU (`isolcpus`) | `13.7229 ms/iter` | `1.00x` | Reference |
-![lag_bench_test_OK](/jpeg/lag_bench_test_OK.png)
+![lag_bench_test_OK](jpeg/lag_bench_test_OK.png)
 
 
 ## Standalone Activation Microbenchmark (`512x512x512` on `ASROCK-H81M`, Core 1 `isolcpus`)
@@ -328,7 +339,7 @@ Tested on `ASROCK-H81M` (Intel Core i3-4160, Core 1 pinned via `taskset -c 1` / 
 
 ### Architecture Comparison Diagram
 
-![Diagram comparing LAG_AVX2_UNF memory-bound loop against LAG_AVX2_FUS register-resident loop](/jpeg/LAG_AVX2_UNF_vs_LAG_AVX2_FUS.jpeg)
+![Diagram comparing LAG_AVX2_UNF memory-bound loop against LAG_AVX2_FUS register-resident loop](jpeg/LAG_AVX2_UNF_vs_LAG_AVX2_FUS.jpeg)
 
 
 ### Latest Core 1 Comparison Table (`play_fused_avx2_lag`)
