@@ -399,3 +399,16 @@ Zero dynamic allocation: Static, aligned buffers (__attribute__((aligned(64)))) 
 Cache-line & MESI discipline: Separate control structures with 124-byte isolation padding where shared state exists, keeping hot recurrences resident in registers whenever causality allows.
 
 Branchless / shift-friendly math: Power-of-two bitwise masking (& MASK) instead of modulo, and deterministic integer shifts (>> 1) where appropriate.
+
+### Side-by-Side Verdict (GPU vs. CPU Battleground)
+
+| Kernel / Metric | Battleground | Measured Value | vs. `LAG_AVX2_FUS` (`19.91 ms`) | What It Actually Measures |
+| :--- | :---: | :---: | :---: | :--- |
+| **VK_NVK_ReLU_V2** (GPU ts) | **GPU** (GTX 950 / NVK) | **11.52–11.52 ms/iter** | **1.73× faster** | Device-side `VkQueryPool` GPU time (`ITERS=5`) |
+| **VK_NVK_LAG** (GPU ts) | **GPU** (GTX 950 / NVK) | **12.52–12.55 ms/iter** | **1.59× faster** | Device-side `VkQueryPool` GPU time (`ITERS=5`) |
+| **LAG_AVX2_FUS** (Core 1) | **CPU** (i3-4160 / YMM) | **19.91 ms** (p99: 19.96 ms) | **1.00× baseline** | Register-resident AVX2 loop (`ITERS=25`, `mismatches=0`) |
+| **Full binary wall-clock** (`time -v`) | **CPU + GPU** (end-to-end process) | **180 ms** (`0:00.18`) | **~9× slower** (one-shot process) | Init + Vulkan/Mesa setup + both suites + teardown |
+
+### Vulkan NVK GPU Timestamp Advantage
+
+![Vulkan NVK kernels beating CPU AVX2 fused LAG on GTX 950](jpeg/Vulkan_NVK_kernels_beat.png)
