@@ -6,7 +6,11 @@ layout(std430, set = 0, binding = 0) readonly buffer PatternBuf {
     int pat[];
 };
 
-layout(std430, set = 0, binding = 1) writeonly buffer OutBuf {
+layout(std430, set = 0, binding = 1) buffer StateBuf {
+    int prev_out[];
+};
+
+layout(std430, set = 0, binding = 2) writeonly buffer OutBuf {
     int out_data[];
 };
 
@@ -14,16 +18,22 @@ layout(push_constant) uniform Push {
     uint lanes;
     uint steps;
     int  bias;
+    uint write_bias;
 } pc;
 
 void main() {
     uint gid = gl_GlobalInvocationID.x;
     if (gid >= pc.lanes) return;
 
-    int state = 0; // input[0] == 0 rule
+    int cur_prev = prev_out[gid];
+    int cur_out  = cur_prev;
+
     for (uint s = 0u; s < pc.steps; s++) {
-        int x = pat[s];
-        state = state + ((x - state) >> 1);
+        int in_val = pat[s];
+        cur_out  = cur_prev + ((in_val - cur_prev) >> 1);
+        cur_prev = cur_out;
     }
-    out_data[gid] = state;
+
+    prev_out[gid] = cur_prev;
+    out_data[gid] = (pc.write_bias != 0u) ? (cur_out + pc.bias) : cur_out;
 }
