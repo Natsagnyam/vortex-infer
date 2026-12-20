@@ -34,3 +34,5 @@ tools/vk_vecadd/vk_lag_tc1
 tools/vk_vecadd/vk_vecadd
 tools/vk_vecadd/act_512_bench
 tools/vk_vecadd/act_512_bench_fixed
+tools/vk_vecadd/dump_512_ppm
+tools/vk_vecadd/*.ppm

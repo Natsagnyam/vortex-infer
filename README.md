@@ -130,8 +130,39 @@ At the hardware level, inference is numbers, multiplication, addition, and subtr
 | **`2`** | `diff >> 2` (25%) | `0` (`+16`) | `65` | `30` | **Balanced** — smoother response for noisy/quantized lanes |
 | **`3`** | `diff >> 3` (12.5%) | `0` (`+16`) | `39` | `34` | **Heavy lag** — slow hold/drift lanes; too sluggish as default |
 
+Version1 with gcc / Natska-Rule++:
+static inline void lag(int32_t in, int32_t * restrict previous_out, int32_t * restrict new_out) {
+    // here  no static copy_out allowed. Because it is required to be done per call / per circuit.
+    int32_t prev = *previous_out;
+    int32_t out  = prev + ((in - prev) >> 1);
+    *new_out      = out;
+    *previous_out = out;
+}
+
+Version2 by references: 
+static inline void lag(int32_t in, int32_t &previous_out, int32_t &new_out) {
+    // here  no static copy_out allowed. Because it is required to be done per call / per circuit.
+    int32_t prev = previous_out;
+    int32_t out  = prev + ((in - prev) >> 1);
+    new_out      = out;
+    previous_out = out;
+}
+
+Version3 by AVX2 helper (same math, 8 lanes at once):
+static inline void lag_avx2_tc1_vec(int32_t in_scalar, int32_t *state_vec) {
+    __m256i v_in    = _mm256_set1_epi32(in_scalar);
+    __m256i v_state = _mm256_load_si256((const __m256i *)state_vec);
+    __m256i v_diff  = _mm256_sub_epi32(v_in, v_state);
+    __m256i v_step  = _mm256_srai_epi32(v_diff, 1);
+    __m256i v_out   = _mm256_add_epi32(v_state, v_step);
+    _mm256_store_si256((__m256i *)state_vec, v_out);
+}
+// data parallelism, one call to lag_avx2_tc1_vec() advances 8 independent lag() filters at once (lanes i through i+7 in a single 256-bit YMM register)
 Lag filter Test results:
 ![Lag_filter_Test](/jpeg/lag_filter_tested.png)
+
+vk_lag_512_tc1_Test:
+![vk_lag_512_tc1_Test](/jpeg/vk_lag_512_tc1.png)
 
 ## 4-Backend `lag_tc1` Comparison (`LANES=262144`, `STEPS=8`, `TimeConst=1`, `BIAS=16`)
 
