@@ -81,7 +81,7 @@ static double run_relu_v2(void) {
     volatile int32_t sink = 0;
     double t0 = now_ms();
     for (uint32_t s = 0; s < STEPS; s++) {
-        int32_t offset = (int32_t)(((int32_t)(s & 7u) - 3) >> 1);
+        int32_t offset = (int32_t)((int32_t)(s & 7u) >> 1);
         for (uint32_t i = 0; i < LANES; i++) {
             int32_t x = g_i_in[i] + offset;
             g_i_out[i] = (x > 0) ? x : 0;

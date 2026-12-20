@@ -249,3 +249,135 @@ SOFTWARE.
 | Vulkan NVK `512x512x512` | ![vk_lag_512_tc1](jpeg/vk_lag_512_tc1.png) | GTX 950 (`GM206`) caller-owned state run (`mismatches=0`) |
 | 3-stage generator | ![3-StageComparisonGenerator](jpeg/3-StageComparisonGenerator.png) | `lag_3stage_compare` build and CLI trace |
 | 3-stage PPM proof | ![3-stage-lag-ppm-Proved](jpeg/3-stage-lag-ppm-Proved.png) | Maximized 3-panel `1920x1080` split-screen proof |
+
+## AVX2 & Vulkan NVK Benchmark Results (`LANES=262,144`, `STEPS=512`, `ITERS=25`)
+
+Tested on `ASROCK-H81M` (Intel Core i3-4160, Core 1 pinned via `taskset -c 1` / `isolcpus`) and NVIDIA GeForce GTX 950 (Maxwell `GM206`, Mesa NVK Vulkan compute).
+
+### Latest Core 1 Comparison Table (`play_fused_avx2_lag`)
+
+| Kernel | Avg Latency | min | p50 | p99 | max | vs. `LAG_AVX2_FUS` | Notes |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **LAG_AVX2_FUS** | **19.9102 ms** | 19.8899 ms | 19.9026 ms | 19.9566 ms | 20.0063 ms | **1.00× (fastest)** | 1× load/store, state in YMM (`mismatches=0`, `lane[0]=48`) |
+| **ReLU_V2** | 33.5995 ms | 33.2472 ms | 33.3887 ms | 34.5325 ms | 35.1038 ms | 1.69× slower | Scalar `int32 max(0,x)`, 512 separate stores |
+| **ReLU_STD** | 39.9302 ms | 39.5565 ms | 39.7114 ms | 41.1811 ms | 41.2659 ms | 2.01× slower | Original FP32 `max(0,x)`, 512 separate stores |
+| **LAG_AVX2_UNF** | 52.1793 ms | 51.4927 ms | 51.6898 ms | 54.6765 ms | 55.8540 ms | 2.62× slower | 512× load/store `g_prev` (memory-bound) |
+
+### Multi-Run Core 1 Stability (`taskset -c 1 ./play_fused_avx2_lag`)
+
+| Run | `LAG_AVX2_UNF` (`avg` / `p99`) | `LAG_AVX2_FUS` (`avg` / `p99`) | `ReLU_V2` (`avg` / `p99`) | `LAG_AVX2_FUS` vs `ReLU_V2` | `LAG_AVX2_FUS` vs `UNF` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **1** | 36.1999 / 50.4409 ms | **19.9533 / 19.9687 ms** | 32.9742 / 36.4190 ms | **1.65× faster** | **1.81× faster** |
+| **2** | 36.9366 / 38.2817 ms | **19.9515 / 19.9646 ms** | 30.6237 / 30.7566 ms | **1.53× faster** | **1.85× faster** |
+| **3** | 42.4550 / 44.2575 ms | **19.9529 / 19.9718 ms** | 29.5993 / 30.4355 ms | **1.48× faster** | **2.13× faster** |
+
+### Cross-Backend Reference Points
+
+| Backend / Kernel | Measured Time | Notes |
+| :--- | :---: | :--- |
+| **VK_NVK_ReLU_V2** | 11.54 ms | Vulkan NVK `VkQueryPool` timestamp (GTX 950) |
+| **VK_NVK_LAG** | 12.53 ms | Vulkan NVK `VkQueryPool` timestamp (`0.92×` vs `ReLU_V2`, `mismatches=0`) |
+| **LAG_AVX2_FUS** | 19.91 ms | Register-resident AVX2 loop fusion (Core 1) |
+| **LAG_AVX2** | 46.81 ms | Prior AVX2 baseline |
+| **LAG_C** | 109.62 ms | Scalar C baseline |
+| **GELU (`erff()`)** | 2078.97 ms | Scalar `erff()` reference baseline |
+
+### `LAG_AVX2_UNF` vs. `LAG_AVX2_FUS`
+
+`LAG_AVX2_UNF` round-trips the 262,144-lane state between memory and YMM registers on all 512 steps (52.18 ms avg, ~1.07 GiB traffic), whereas `LAG_AVX2_FUS` keeps the state register-resident across the entire 512-step recurrence with a single load and store per 8-lane chunk (19.91 ms avg, 2.62× faster, ~2.09 MiB traffic, zero parity mismatches).
+
+### Working Principle & Engineering Philosophy (`Natska-Rule++`)
+
+- **Hardware honesty & empirical proof:** Benchmark with pinned cores (`taskset -c 1`, `isolcpus`), percentiles (`min`, `p50`, `p99`, `max`), hardware timestamps, and bit-exact parity checks—and explicitly disclose loop-fusion asymmetries (e.g., `LAG_AVX2_FUS` fuses 512 temporal steps in registers while `ReLU_STD`/`ReLU_V2` perform 512 separate output stores).
+- **Zero dynamic allocation:** Static, aligned buffers (`__attribute__((aligned(64)))`) with no heap churn in hot paths.
+- **Cache-line & MESI discipline:** Separate control structures with 124-byte isolation padding where shared state exists, keeping hot recurrences resident in registers whenever causality allows.
+- **Branchless / shift-friendly math:** Power-of-two bitwise masking (`& MASK`) instead of modulo, and deterministic integer shifts (`>> 1`) where appropriate.
+
+## AVX2 & Vulkan NVK Benchmark Results (`LANES=262,144`, `STEPS=512`, `ITERS=25`)
+
+Tested on `ASROCK-H81M` (Intel Core i3-4160, Core 1 pinned via `taskset -c 1` / `isolcpus`) and NVIDIA GeForce GTX 950 (Maxwell `GM206`, Mesa NVK Vulkan compute).
+
+### Architecture Comparison Diagram
+
+![Diagram comparing LAG_AVX2_UNF memory-bound loop against LAG_AVX2_FUS register-resident loop](docs/assets/lag_avx2_unf_vs_fus.jpeg)
+
+*(If you save the generated JPEG from this session to `docs/assets/lag_avx2_unf_vs_fus.jpeg`, commit it alongside `README.md`.)*
+
+### Latest Core 1 Comparison Table (`play_fused_avx2_lag`)
+
+| Kernel | Avg Latency | min | p50 | p99 | max | vs. `LAG_AVX2_FUS` | Notes |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **LAG_AVX2_FUS** | **19.9102 ms** | 19.8899 ms | 19.9026 ms | 19.9566 ms | 20.0063 ms | **1.00× (fastest)** | 1× load/store, state in YMM (`mismatches=0`, `lane[0]=48`) |
+| **ReLU_V2** | 33.5995 ms | 33.2472 ms | 33.3887 ms | 34.5325 ms | 35.1038 ms | 1.69× slower | Scalar `int32 max(0,x)`, 512 separate stores |
+| **ReLU_STD** | 39.9302 ms | 39.5565 ms | 39.7114 ms | 41.1811 ms | 41.2659 ms | 2.01× slower | Original FP32 `max(0,x)`, 512 separate stores |
+| **LAG_AVX2_UNF** | 52.1793 ms | 51.4927 ms | 51.6898 ms | 54.6765 ms | 55.8540 ms | 2.62× slower | 512× load/store `g_prev` (memory-bound) |
+
+### Multi-Run Core 1 Stability (`taskset -c 1 ./play_fused_avx2_lag`)
+
+| Run | `LAG_AVX2_UNF` (`avg` / `p99`) | `LAG_AVX2_FUS` (`avg` / `p99`) | `ReLU_V2` (`avg` / `p99`) | `LAG_AVX2_FUS` vs `ReLU_V2` | `LAG_AVX2_FUS` vs `UNF` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **1** | 36.1999 / 50.4409 ms | **19.9533 / 19.9687 ms** | 32.9742 / 36.4190 ms | **1.65× faster** | **1.81× faster** |
+| **2** | 36.9366 / 38.2817 ms | **19.9515 / 19.9646 ms** | 30.6237 / 30.7566 ms | **1.53× faster** | **1.85× faster** |
+| **3** | 42.4550 / 44.2575 ms | **19.9529 / 19.9718 ms** | 29.5993 / 30.4355 ms | **1.48× faster** | **2.13× faster** |
+
+### Cross-Backend Reference Points
+
+| Backend / Kernel | Measured Time | Notes |
+| :--- | :---: | :--- |
+| **VK_NVK_ReLU_V2** | 11.54 ms | Vulkan NVK `VkQueryPool` timestamp (GTX 950) |
+| **VK_NVK_LAG** | 12.53 ms | Vulkan NVK `VkQueryPool` timestamp (`0.92×` vs `ReLU_V2`, `mismatches=0`) |
+| **LAG_AVX2_FUS** | 19.91 ms | Register-resident AVX2 loop fusion (Core 1) |
+| **LAG_AVX2** | 46.81 ms | Prior AVX2 baseline |
+| **LAG_C** | 109.62 ms | Scalar C baseline |
+| **GELU (`erff()`)** | 2078.97 ms | Scalar `erff()` reference baseline |
+
+### Raw CLI Captures
+
+```text
+# Run 1
+Fused AVX2 LAG Benchmark (LANES=262144, STEPS=512, ITERS=25)
+Kernel         |      avg       |    min   |    p50   |    p99   |    max   | Notes
+---------------+----------------+----------+----------+----------+----------+------------------------------
+LAG_AVX2_UNF   | avg= 36.1999 ms | min= 34.3482 | p50= 34.5810 | p99= 50.4409 | max= 51.5453 | 512x load/store g_prev
+LAG_AVX2_FUS   | avg= 19.9533 ms | min= 19.9385 | p50= 19.9513 | p99= 19.9687 | max= 19.9866 | 1x load/store, state in YMM
+ReLU_V2        | avg= 32.9742 ms | min= 30.6524 | p50= 32.9482 | p99= 36.4190 | max= 36.7773 | scalar int32 max(0,x)
+Parity check (unfused vs fused): mismatches=0  lane[0]=48
+
+# Run 2
+Fused AVX2 LAG Benchmark (LANES=262144, STEPS=512, ITERS=25)
+Kernel         |      avg       |    min   |    p50   |    p99   |    max   | Notes
+---------------+----------------+----------+----------+----------+----------+------------------------------
+LAG_AVX2_UNF   | avg= 36.9366 ms | min= 36.4389 | p50= 36.6905 | p99= 38.2817 | max= 39.0366 | 512x load/store g_prev
+LAG_AVX2_FUS   | avg= 19.9515 ms | min= 19.9347 | p50= 19.9509 | p99= 19.9646 | max= 19.9731 | 1x load/store, state in YMM
+ReLU_V2        | avg= 30.6237 ms | min= 30.4637 | p50= 30.5994 | p99= 30.7566 | max= 31.3356 | scalar int32 max(0,x)
+Parity check (unfused vs fused): mismatches=0  lane[0]=48
+
+# Run 3
+Fused AVX2 LAG Benchmark (LANES=262144, STEPS=512, ITERS=25)
+Kernel         |      avg       |    min   |    p50   |    p99   |    max   | Notes
+---------------+----------------+----------+----------+----------+----------+------------------------------
+LAG_AVX2_UNF   | avg= 42.4550 ms | min= 42.1106 | p50= 42.2384 | p99= 44.2575 | max= 44.5091 | 512x load/store g_prev
+LAG_AVX2_FUS   | avg= 19.9529 ms | min= 19.9364 | p50= 19.9481 | p99= 19.9718 | max= 19.9785 | 1x load/store, state in YMM
+ReLU_V2        | avg= 29.5993 ms | min= 29.2954 | p50= 29.5323 | p99= 30.4355 | max= 30.5259 | scalar int32 max(0,x)
+Parity check (unfused vs fused): mismatches=0  lane[0]=48
+
+# Baseline with ReLU_STD
+Fused AVX2 LAG Benchmark (LANES=262144, STEPS=512, ITERS=25)
+Kernel         |      avg       |    min   |    p50   |    p99   |    max   | Notes
+---------------+----------------+----------+----------+----------+----------+------------------------------
+LAG_AVX2_UNF   | avg= 52.1793 ms | min= 51.4927 | p50= 51.6898 | p99= 54.6765 | max= 55.8540 | 512x load/store g_prev
+LAG_AVX2_FUS   | avg= 19.9102 ms | min= 19.8899 | p50= 19.9026 | p99= 19.9566 | max= 20.0063 | 1x load/store, state in YMM
+ReLU_STD       | avg= 39.9302 ms | min= 39.5565 | p50= 39.7114 | p99= 41.1811 | max= 41.2659 | original FP32 max(0,x)
+ReLU_V2        | avg= 33.5995 ms | min= 33.2472 | p50= 33.3887 | p99= 34.5325 | max= 35.1038 | scalar int32 max(0,x)
+Parity check (unfused vs fused): mismatches=0  lane[0]=48
+Theory: LAG_AVX2_UNF vs. LAG_AVX2_FUS
+LAG_AVX2_UNF round-trips the 262,144-lane state between memory and YMM registers on all 512 steps (52.18 ms avg, ~1.07 GiB traffic), whereas LAG_AVX2_FUS keeps the state register-resident across the entire 512-step recurrence with a single load and store per 8-lane chunk (19.91 ms avg, 2.62× faster, ~2.09 MiB traffic, zero parity mismatches).
+
+Working Principle & Engineering Philosophy (Natska-Rule++)
+Hardware honesty & empirical proof: Benchmark with pinned cores (taskset -c 1, isolcpus), percentiles (min, p50, p99, max), hardware timestamps, and bit-exact parity checks—and explicitly disclose loop-fusion asymmetries (e.g., LAG_AVX2_FUS fuses 512 temporal steps in registers while ReLU_STD/ReLU_V2 perform 512 separate output stores).
+
+Zero dynamic allocation: Static, aligned buffers (__attribute__((aligned(64)))) with no heap churn in hot paths.
+
+Cache-line & MESI discipline: Separate control structures with 124-byte isolation padding where shared state exists, keeping hot recurrences resident in registers whenever causality allows.
+
+Branchless / shift-friendly math: Power-of-two bitwise masking (& MASK) instead of modulo, and deterministic integer shifts (>> 1) where appropriate.
