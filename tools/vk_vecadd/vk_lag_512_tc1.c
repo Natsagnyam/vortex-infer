@@ -310,6 +310,49 @@ int main(void) {
     printf("  lane 0 lag_out=%d  out+BIAS=%d  mismatches=%u\n",
            out_arr[0], out_arr[0] + BIAS, mismatches);
 
+
+    const int32_t *pat_arr  = (const int32_t *)p_pat;
+    const int32_t *prev_arr = (const int32_t *)p_prev;
+
+    printf("Vulkan lag CLI trace (lane 0, BIAS=%d):\n", BIAS);
+    printf("  in[0..7]   =");
+    for (uint32_t s = 0; s < 8u && s < STEPS; s++) printf(" %d", pat_arr[s]);
+    printf("\n");
+    printf("  out[0..7]   =");
+    for (uint32_t i = 0; i < 8u && i < LANES; i++) printf(" %d", out_arr[i]);
+    printf("\n");
+    printf("  (in[%u]=%d)\n", STEPS - 1u, pat_arr[STEPS - 1u]);
+    printf("  prev_out[0]=%d  out[0]=%d  out[0]+BIAS=%d\n",
+           prev_arr[0], out_arr[0], out_arr[0] + BIAS);
+    printf("  lanes[0..7] out =");
+    for (uint32_t i = 0; i < 8u && i < LANES; i++) printf(" %d", out_arr[i]);
+    printf("\n");
+
+    int32_t step_prev = 0;
+    int32_t step_out[8] = {0};
+    for (uint32_t s = 0; s < 8u && s < STEPS; s++) {
+        int32_t cur = step_prev + ((pat_arr[s] - step_prev) >> 1);
+        step_out[s] = cur;
+        step_prev = cur;
+    }
+
+    printf("  step_out[0..7] =");
+    for (uint32_t s = 0; s < 8u; s++) printf(" %d", step_out[s]);
+    printf("\n");
+
+
+    printf("=== TimeConst = 1 (BIAS = %d) ===\n", BIAS);
+    {
+        int32_t v_prev = 0;
+        uint32_t show_steps = (STEPS < 8u) ? STEPS : 8u;
+        for (uint32_t s = 0; s < show_steps; s++) {
+            int32_t in_val = pat_arr[s];
+            int32_t v_out  = v_prev + ((in_val - v_prev) >> 1);
+            v_prev = v_out;
+            printf("  step %u: in=%5d  lag_out=%5d  out+BIAS=%5d\n",
+                   s, in_val, v_out, v_out + BIAS);
+        }
+    }
     free(spv); free(qfs); free(gpus);
     vkDestroyFence(dev, fence, NULL);
     vkDestroyQueryPool(dev, qp, NULL);
