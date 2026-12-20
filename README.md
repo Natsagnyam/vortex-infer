@@ -351,7 +351,6 @@ Tested on `ASROCK-H81M` (Intel Core i3-4160, Core 1 pinned via `taskset -c 1` / 
 
 ### Raw CLI Captures
 
-```text
 # Run 1
 Fused AVX2 LAG Benchmark (LANES=262144, STEPS=512, ITERS=25)
 Kernel         |      avg       |    min   |    p50   |    p99   |    max   | Notes
